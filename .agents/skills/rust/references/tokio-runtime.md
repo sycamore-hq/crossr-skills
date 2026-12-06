@@ -20,6 +20,7 @@ RY-05  Treat the blocking pool and the global queue as contended globals.
 
 RY-06  Never hold a blocking mutex, `parking_lot` lock, or `RwLock` across I/O, flush, or `.await` on a Tokio worker.
        `tokio::sync::Mutex` only when the critical section lasts milliseconds.
+       check: RC-09 lint `await_holding_lock`
 
 RY-07  Bound task fan-out with a `Semaphore`. Unbounded spawn against a downstream is a defect.
 
