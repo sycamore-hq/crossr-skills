@@ -145,7 +145,7 @@ rust/RY-04  Do not spawn a task whose useful work is measured in microseconds.
 rust/RY-05  Treat the blocking pool and the global queue as contended globals. Do not flood them from outside a worker.
 
 rust/RY-06  Never hold a blocking mutex, `parking_lot` lock, or `RwLock` across I/O, flush, or `.await` on a Tokio worker. `tokio::sync::Mutex` only when the critical section lasts milliseconds.
-            check: RC-09 lint `await_holding_lock`
+            check: RC-09 lint `await_holding_lock` (locks held across `.await`; I/O or flush without `.await` stays a review check)
 
 rust/RY-07  Bound task fan-out with a `Semaphore`. Unbounded spawn against a downstream is a defect.
 
@@ -182,7 +182,7 @@ rust/RC-09  Encode the checkable rules as lints so the RC-02 clippy run in CI (`
 rust/RD-01  Use newtypes for semantically distinct values (`UserId(u64)` vs `OrderId(u64)`). Wire-originated strings are RP-01's case, not a second rule here. Do not implement `Deref` on a newtype to inherit the inner type's methods; only smart pointers implement `Deref` / `DerefMut`.
 
 rust/RD-02  Prefer `Option<T>` over sentinel values. A parameter that selects behaviour is an enum (`Mode::Strict`), not a `bool` or an `Option` used as a switch.
-            check: RC-09 lint `fn_params_excessive_bools` (clippy.toml `max-fn-params-bools = 0`)
+            check: RC-09 lint `fn_params_excessive_bools` (clippy.toml `max-fn-params-bools = 0`; bool params only; Option-as-switch stays a review check)
 
 rust/RD-03  Derive `Debug`, `Clone`, `PartialEq`, `Eq`, `Hash` where those traits are honest. Every public type implements `Debug`, and its output is never empty.
             check: RC-09 lint `missing_debug_implementations` (existence only; non-empty output stays a review check)

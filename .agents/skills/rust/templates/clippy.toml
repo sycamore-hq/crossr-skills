@@ -4,7 +4,7 @@ excessive-nesting-threshold = 4
 too-many-arguments-threshold = 5
 cognitive-complexity-threshold = 15   # chosen default, not clippy's
 too-many-lines-threshold = 60         # chosen default, not clippy's
-max-fn-params-bools = 0
+max-fn-params-bools = 0                  # chosen default, not clippy's
 
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
