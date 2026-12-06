@@ -99,6 +99,21 @@ class DeliberateViolationsFail(unittest.TestCase):
             "excessive-nesting-threshold = 4", "excessive-nesting-threshold = 9"))
         self.assertTrue(any("excessive-nesting-threshold" in p for p in found), found)
 
+    def test_max_fn_params_bools_changed(self):
+        found = self.problems(root_manifest=single_crate(), config=CONFIG.replace(
+            "max-fn-params-bools = 0", "max-fn-params-bools = 3"))
+        self.assertTrue(any("max-fn-params-bools" in p for p in found), found)
+
+    def test_await_holding_lock_missing(self):
+        found = self.problems(root_manifest=single_crate().replace(
+            'await_holding_lock = "deny"\n', ""))
+        self.assertTrue(any("`await_holding_lock`" in p for p in found), found)
+
+    def test_fn_params_excessive_bools_missing(self):
+        found = self.problems(root_manifest=single_crate().replace(
+            'fn_params_excessive_bools = "deny"\n', ""))
+        self.assertTrue(any("`fn_params_excessive_bools`" in p for p in found), found)
+
     def test_anyhow_not_disallowed(self):
         found = self.problems(root_manifest=single_crate(),
                               config=CONFIG.replace('"anyhow::Error"', '"other::Error"'))
@@ -154,8 +169,21 @@ class Rc09TextMatchesChecker(unittest.TestCase):
     "cargo clippy not installed")
 class ClippyRejectsViolations(unittest.TestCase):
     def test_clippy_denies_deliberate_violations(self):
-        bad = ('//! demo\nfn main() {\n    let v: Option<u8> = None;\n'
-               '    eprintln!("{}", v.unwrap());\n    let _ = std::env::var("X");\n}\n')
+        bad = (
+            '//! demo\n'
+            'fn flag(_on: bool) {}\n'
+            'async fn hold(m: &std::sync::Mutex<u8>) {\n'
+            '    let Ok(g) = m.lock() else { return; };\n'
+            '    std::future::ready(()).await;\n'
+            '    let _ = *g;\n'
+            '}\n'
+            'fn main() {\n'
+            '    flag(true);\n'
+            '    let v: Option<u8> = None;\n'
+            '    eprintln!("{}", v.unwrap());\n'
+            '    let _ = std::env::var("X");\n'
+            '}\n'
+        )
         with tempfile.TemporaryDirectory() as tmp:
             repo = write_repo(Path(tmp), root_manifest=single_crate())
             (repo / "src").mkdir()
@@ -163,7 +191,9 @@ class ClippyRejectsViolations(unittest.TestCase):
             run = subprocess.run(["cargo", "clippy", "--all-targets", "--offline", "-q"],
                                  cwd=repo, capture_output=True, text=True, timeout=600)
         self.assertNotEqual(run.returncode, 0)
-        for needle in ("eprintln!", "unwrap()", "disallowed method `std::env::var`"):
+        # Clippy's -D notes use kebab-case lint names.
+        for needle in ("eprintln!", "unwrap()", "disallowed method `std::env::var`",
+                       "clippy::fn-params-excessive-bools", "clippy::await-holding-lock"):
             self.assertIn(needle, run.stderr)
 
 
